@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>🎃 ပုံဆက်ဂိမ်း 👻</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&display=swap" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        /* Global Reset & Box Model */
+        
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html,
+        body {
+            width: 100%;
+            min-height: 100%;
+            /* Use min-height */
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        /* =======================================
+            ၁။ Halloween Background & Base Styling
+           ======================================= */
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            font-weight: 600;
+            color: #e0ff66;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Center horizontally */
+            justify-content: center;
+            /* Center vertically initially */
+            min-height: 100vh;
+            background-image: url('https://www.dropbox.com/scl/fi/86vwe1cayxw4b23o2hzjo/spooky-halloween-scene-with-pumpkins-skulls-bats.webp?rlkey=gwhyii7nqkej0lp1zmwlsxksv&st=os6pnz55&dl=1');
+            background-color: #1a1a1a;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            padding: 20px 0 50px 0;
+            /* Add padding top/bottom */
+            position: relative;
+        }
+        
+        body.game-started {
+            justify-content: flex-start;
+            /* Align to top once game starts */
+            padding-top: 30px;
+            /* Add some space at the top */
+        }
+        
+        body>* {
+            z-index: 10;
+            width: 90vw;
+            /* Ensure direct children take up width */
+            margin-left: auto;
+            /* Center direct children like containers */
+            margin-right: auto;
+        }
+        
+        body::before {
+            content: "🎃 HALLOWEEN NIGHT 👻";
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-5deg);
+            font-family: 'Creepster', cursive;
+            letter-spacing: 3px;
+            font-size: clamp(28px, 8vw, 50px);
+            /* Responsive font size */
+            color: rgba(255, 140, 0, 0.08);
+            text-shadow: 0 0 5px rgba(255, 140, 0, 0.2);
+            z-index: 0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        /* =======================================
+            ၂။ Flying Bats & Ghosts
+           ======================================= */
+        
+        #animationContainer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        
+        .bat,
+        .ghost {
+            position: absolute;
+            font-size: 20px;
+            opacity: 0.7;
+            will-change: transform;
+            animation: fly-left-right 15s linear infinite;
+        }
+        
+        .ghost {
+            font-size: 25px;
+            animation: fly-up-down 20s linear infinite;
+            opacity: 0.5;
+        }
+        
+        @keyframes fly-left-right {
+            0% {
+                transform: translateX(-10vw) translateY(var(--y-start));
+            }
+            100% {
+                transform: translateX(110vw) translateY(var(--y-end));
+            }
+        }
+        
+        @keyframes fly-up-down {
+            0% {
+                transform: translateY(-10vh) translateX(var(--x-start));
+            }
+            100% {
+                transform: translateY(110vh) translateX(var(--x-end));
+            }
+        }
+        /* =======================================
+            ၃။ Darker Glass Effect & Buttons
+           ======================================= */
+        
+        .glass-effect {
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 140, 0, 0.5);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.7);
+            transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.5s ease;
+            width: 90vw;
+            max-width: 600px;
+            padding: 25px;
+            margin-bottom: 20px;
+            position: relative;
+            margin-left: auto;
+            margin-right: auto;
+            /* Ensure centering */
+        }
+        /* Initially hide game elements */
+        
+        #reference,
+        #warningContainer,
+        #gameContainer,
+        #giftSelectionContainer,
+        #resultContainer {
+            display: none;
+        }
+        
+        .glass-btn {
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            background: #ff8c00;
+            color: #fff;
+            border: 3px solid #e0ff66;
+            border-radius: 12px;
+            padding: 15px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 140, 0, 0.8);
+            text-shadow: 0 0 5px #000;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 350px;
+            margin-top: 15px;
+        }
+        
+        .glass-btn:hover {
+            background: #ff9933;
+            box-shadow: 0 0 25px #e0ff66, 0 0 5px #ff8c00;
+            transform: translateY(-2px);
+        }
+        
+        .glass-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .glass-btn:disabled {
+            background: #555;
+            color: #999;
+            border-color: #444;
+            box-shadow: none;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #e0ff66;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        /* =======================================
+            ၄။ Login & Permission Screens
+           ======================================= */
+        
+        #loginContainer,
+        #permissionDenied {
+            text-align: center;
+            color: #e0ff66;
+            margin-top: 0;
+            max-width: 500px;
+            /* Limit width */
+        }
+        
+        #loginContainer h2,
+        #permissionDenied h2 {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            color: #ff8c00;
+            margin-bottom: 20px;
+        }
+        
+        #loginContainer p,
+        #permissionDenied p {
+            font-size: 0.9em;
+            color: #ffcc66;
+            margin: 10px 0;
+            line-height: 1.4;
+        }
+        
+        .warning-sign {
+            color: #ff6666;
+            font-weight: bold;
+        }
+        
+        #usernameInput {
+            width: 100%;
+            max-width: 350px;
+            padding: 15px;
+            margin-top: 10px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+            border: 2px solid #ff8c00;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 1.1em;
+            text-align: center;
+        }
+        
+        #usernameInput::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        #permissionDenied {
+            display: none;
+            border-color: #ff6666;
+        }
+        
+        #permissionDenied h2 {
+            color: #ff6666;
+        }
+        /* =======================================
+            ၅။ Responsive Layout & Components (Layout Reverted)
+           ======================================= */
+        
+        #warningContainer {
+            margin-top: 20px;
+            padding: 30px;
+            max-width: 500px;
+            /* Consistent max-width */
+        }
+        
+        #realStartBtn {
+            margin-top: 20px;
+            background: #ff8c00;
+            color: #fff;
+            min-width: 300px;
+        }
+        
+        #gameContainer {
+            margin-top: 30px;
+            max-width: 1000px;
+            /* Allow wider layout */
+            align-self: center;
+            /* Center horizontally */
+            flex-direction: row;
+            /* Allow side-by-side */
+            justify-content: center;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 30px;
+            width: 90vw;
+        }
+        
+        #puzzle {
+            display: grid;
+            border: 2px solid #ff8c00;
+            box-shadow: 0 0 20px rgba(255, 140, 0, 0.6);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        #giftSelectionContainer,
+        #resultContainer {
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 5vh;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            max-width: 800px;
+        }
+        /* (LAYOUT REVERT) Timer styling */
+        
+        #timer {
+            font-size: 28px;
+            font-weight: bold;
+            padding: 12px 25px;
+            min-width: 140px;
+            color: #ff8c00;
+            border: 2px solid #ff8c00;
+            text-shadow: 0 0 8px rgba(255, 140, 0, 0.8);
+            text-align: center;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            /* Add radius */
+            margin: 10px auto 0 auto;
+            /* Center below image */
+            display: none;
+            /* Hide initially */
+            width: fit-content;
+            /* Fit content width */
+        }
+        /* (LAYOUT REVERT) Reference container */
+        
+        #reference {
+            padding: 15px;
+            max-width: 350px;
+            /* Original size */
+            width: 100%;
+            margin-top: 30px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #reference p {
+            margin: 5px 0 10px 0;
+            color: #ff8c00;
+            text-align: center;
+        }
+        
+        #refVideo {
+            display: block;
+            /* Show video initially */
+            border: 4px solid #ff8c00;
+            box-shadow: 0 0 15px rgba(255, 140, 0, 0.7);
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        #refImage {
+            display: none;
+            /* Hide image initially */
+            border: 4px solid #ff8c00;
+            box-shadow: 0 0 15px rgba(255, 140, 0, 0.7);
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        
+        .piece {
+            transition: all 0.1s ease-out;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        
+        .piece:active {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px #ff8c00, 0 0 80px #e0ff66;
+            z-index: 20;
+            cursor: grabbing;
+        }
+        
+        .piece.dragging {
+            opacity: 0.7;
+            transform: scale(1.1);
+            z-index: 1000;
+            cursor: grabbing;
+        }
+        
+        .piece.drop-target {
+            box-shadow: 0 0 15px #e0ff66 inset, 0 0 10px #e0ff66;
+        }
+        
+        .piece.selected {
+            box-shadow: 0 0 25px #e0ff66;
+            outline: 3px solid #e0ff66;
+            transform: scale(1.05);
+            z-index: 50;
+        }
+        /* =======================================
+            ၆။ Mystery Gift Box UI ... (Keep as before)
+           ======================================= */
+        
+        #boxes,
+        #otherBoxes {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            width: 100%;
+        }
+        
+        #giftSelectionContainer h2 {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            color: #e0ff66;
+            text-shadow: 0 0 8px #ff8c00;
+            margin-bottom: 30px;
+            font-size: 1.8em;
+            padding: 15px 30px;
+        }
+        
+        .gift-box {
+            width: 180px;
+            height: 180px;
+            border: 3px solid transparent;
+            background-size: cover;
+            background-position: center;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .gift-box:hover {
+            box-shadow: 0 0 30px rgba(224, 255, 102, 0.9);
+            transform: scale(1.05);
+        }
+        
+        .gift-box .amount-text {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            font-size: 2.2em;
+            color: #ff8c00;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        
+        .gift-box.revealed .amount-text {
+            opacity: 1;
+        }
+        
+        #resultHeader {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            font-size: 3em;
+            color: #e0ff66;
+            text-shadow: 0 0 10px #ff8c00;
+        }
+        
+        #resultSubHeader {
+            color: #ff8c00;
+            font-weight: bold;
+            font-size: 1.2em;
+            margin-top: 10px;
+        }
+        
+        #selectedBoxWrapper {
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #selectedBox {
+            width: 180px;
+            height: 180px;
+            border: 5px solid #ff8c00;
+            box-shadow: 0 0 20px #e0ff66;
+            background-size: cover;
+            background-position: center;
+            border-radius: 15px;
+        }
+        
+        #winAmountText {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            font-size: 2.8em;
+            margin: 15px 0 25px;
+            color: #e0ff66;
+            text-shadow: 0 0 5px #000;
+            animation: prize-pop 0.5s ease-out 0.5s 1 forwards;
+            opacity: 0;
+        }
+        
+        @keyframes prize-pop {
+            0% {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            80% {
+                transform: scale(1.1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        #withdrawBtn {
+            background: #ff8c00;
+            color: #fff;
+            border: 2px solid #e0ff66;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 140, 0, 0.8);
+        }
+        
+        #withdrawBtn:hover {
+            background: #ff9933;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.8), 0 0 30px rgba(224, 255, 102, 1);
+        }
+        
+        .other-box {
+            width: 120px;
+            height: 120px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 140, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            animation: fade-in-up 0.5s ease-out forwards;
+            opacity: 0;
+        }
+        
+        @keyframes fade-in-up {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 0.7;
+                transform: translateY(0);
+            }
+        }
+        
+        .other-amount {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 1px;
+            font-size: 1.3em;
+            color: #ff8c00;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+        }
+        /* =======================================
+            ၇။ Modal Styling ... (Keep as before)
+           ======================================= */
+        
+        #modalOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        #modalContent {
+            background: rgba(10, 0, 0, 0.7);
+            border: 2px solid #ff8c00;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            width: 90vw;
+            max-width: 450px;
+            box-shadow: 0 0 40px #ff8c00, 0 0 20px #e0ff66;
+            transform: scale(0.8);
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        
+        #modalTitle {
+            font-family: 'Creepster', cursive;
+            letter-spacing: 2px;
+            font-size: 2.5em;
+            color: #e0ff66;
+            text-shadow: 0 0 10px #ff8c00;
+            margin: 0 0 15px;
+        }
+        
+        #modalText {
+            font-size: 1.2em;
+            color: #fff;
+            margin-bottom: 30px;
+        }
+        
+        #modalButton {
+            /* Uses .glass-btn style */
+        }
+        /* =======================================
+            ၈။ Responsive Media Queries (Layout Reverted)
+           ======================================= */
+        
+        @media (max-width: 768px) {
+            body::before {
+                font-size: 35px;
+            }
+            .glass-btn,
+            #usernameInput {
+                font-size: 18px;
+                padding: 12px 25px;
+            }
+            #usernameInput {
+                padding: 12px;
+            }
+            #warningContainer {
+                padding: 20px;
+                font-size: 1.1em;
+            }
+            #timer {
+                font-size: 24px;
+                padding: 10px 20px;
+            }
+            #giftSelectionContainer h2 {
+                font-size: 1.4em;
+                padding: 15px 10px;
+            }
+            #resultHeader {
+                font-size: 2.2em;
+            }
+            #winAmountText {
+                font-size: 2em;
+            }
+            #modalTitle {
+                font-size: 2em;
+            }
+            #gameContainer {
+                flex-direction: column;
+                align-items: center;
+                gap: 20px;
+                margin-top: 20px;
+            }
+            #puzzle {
+                margin-top: 0px;
+            }
+            #reference {
+                max-width: 90vw;
+                margin-top: 20px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            #timer {
+                font-size: 20px;
+                padding: 8px 15px;
+            }
+            .gift-box {
+                width: 120px;
+                height: 120px;
+            }
+            #selectedBox {
+                width: 150px;
+                height: 150px;
+            }
+            .other-box {
+                width: 90px;
+                height: 90px;
+            }
+            .gift-box .amount-text,
+            .other-amount {
+                font-size: 1.1em;
+            }
+            body::before {
+                font-size: 28px;
+            }
+            #resultHeader {
+                font-size: 1.8em;
+            }
+            #winAmountText {
+                font-size: 1.6em;
+            }
+            .glass-btn,
+            #usernameInput {
+                font-size: 16px;
+            }
+            #loginContainer p,
+            #permissionDenied p {
+                font-size: 0.8em;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="animationContainer"></div>
+
+    <div id="loginContainer" class="glass-effect">
+        <h2>👻 Halloween Puzzle Game 👻</h2>
+        <p><span class="warning-sign">သတိပြုရန်:</span> ဤဂိမ်းသည် FREE UNIT အတွက်သာဖြစ်ပါသည် </p>
+        <p><span class="warning-sign"></span> ဂိမ်းကစားရန် "ALLOW" ဆိုသည့် အကွက်လေးပေါ်လျှင် နှိပ်ပေးပါရန် လိုအပ်ပါသည်</p>
+        <input type="text" id="usernameInput" placeholder="သင်၏ 7plus User-name သာ ထည့်ပါ" required>
+        <button id="loginBtn" class="glass-btn">ဝင်ရောက်မည်</button>
+    </div>
+
+    <div id="permissionDenied" class="glass-effect" style="display: none;">
+        <h2>⛔အစက ပြန်ဝင်ကြည့်ပါနော် ⛔</h2>
+        <p>ဂိမ်းလေး ကို ကစားရန် "ALLOW" ဆိုသည့် အကွက်လေးပေါ်လျှင် နှိပ်ပေးပါရှင့်,(Refresh) လုပ်ပြီး " Allow This time "ကိုပြန်ရွေးပေးပါနော်</p>
+    </div>
+
+    <div id="reference" class="glass-effect" style="display: none;">
+        <p style="margin:5px 0 10px 0; color: #ff8c00;">နမူနာ Video ကြည့်ရန်</p>
+        <video id="refVideo" loop muted playsinline autoplay></video> <img id="refImage" src="" alt="Reference Image" style="display: none;">
+        <div id="timer" class="glass-effect" style="display:none;"></div>
+    </div>
+
+
+    <div id="warningContainer" class="glass-effect" style="display: none;">
+        <br> အချိန် 15 မိနစ်အတွင်း ပုံလေးကို ပြီးအောင်ဆက်ကစားရမှာပါနော်
+        <br>
+        <button id="realStartBtn" class="glass-btn" disabled>
+             <span class="spinner"></span> ပုံများပြင်ဆင်နေသည်...
+        </button>
+    </div>
+
+
+    <div id="gameContainer" style="display: none;">
+        <div id="puzzle"></div>
+    </div>
+
+    <div id="giftSelectionContainer" class="glass-effect" style="display: none;">
+        <h2>🎉 ဂုဏ်ယူပါတယ်နော် Halloween Box (၃) ခုထဲက (၁) ခုကို ရွေးလိုက်ပါရှင့် 👻</h2>
+        <div id="boxes"></div>
+    </div>
+
+    <div id="resultContainer" class="glass-effect" style="display: none;">
+        <div id="resultHeader">🎃 Happy Halloween 👻</div>
+        <div id="resultSubHeader">နောက်တစ်ကြိမ် ကံပိုကောင်းပါစေရှင်</div>
+        <div id="selectedBoxWrapper" class="glass-effect">
+            <div id="selectedBox"></div>
+            <div id="winAmountText">👻 UNIT 10,000 👻</div>
+        </div>
+        <button id="withdrawBtn" class="glass-btn">လက်ဆောင်ထုတ်ယူရန်</button>
+        <div id="otherBoxes"></div>
+    </div>
+
+    <div id="modalOverlay" style="display: none;">
+        <div id="modalContent" class="glass-effect">
+            <h2 id="modalTitle">Modal Title</h2>
+            <p id="modalText">Modal content text goes here.</p>
+            <button id="modalButton" class="glass-btn">OK</button>
+        </div>
+    </div>
+
+    <audio id="bgMusic" loop></audio>
+    <audio id="winMusic"></audio>
+
+    <script>
+        /* =========================================================
+                                                             OWNER SETTINGS - FIREBASE CONFIG အသစ် & URLs
+                                                           ========================================================= */
+        const settings = {
+            firebaseConfig: {
+                apiKey: "AIzaSyAXF5fI0uMamoUiFa9xyHaYnpXq8chm-4E",
+                authDomain: "hlwpuzz.firebaseapp.com",
+                databaseURL: "https://hlwpuzz-default-rtdb.firebaseio.com",
+                projectId: "hlwpuzz",
+                storageBucket: "hlwpuzz.firebasestorage.app",
+                messagingSenderId: "1031670084943",
+                appId: "1:1031670084943:web:36dda38af21ce3e5af813a",
+                measurementId: "G-CG14RC3ES1"
+            },
+            videoUrl: 'https://www.dropbox.com/scl/fi/yzp8zzkdi90z9i7cnv0h8/sshalo.webp?rlkey=m15c6cp7u7lkvzaoenw4w411a&st=hj4l9d75&dl=1',
+            puzzleImageUrl: 'https://www.dropbox.com/scl/fi/yzp8zzkdi90z9i7cnv0h8/sshalo.webp?rlkey=m15c6cp7u7lkvzaoenw4w411a&st=hj4l9d75&dl=1',
+            boxImageUrl: 'https://www.dropbox.com/scl/fi/szwqe0il6oorx40hzt8ii/3177567f562e22cf3f0cba39359bbc295c2c8dbfa06295be9964f9b031032189-21-1.webp?rlkey=dpn7cpw53xeqgimafuqdx00s4&st=u6wcha75&raw=1',
+            gridSize: 8,
+            bgMusicUrl: 'https://www.dropbox.com/scl/fi/p0nmx6i1usafvpwoi7u61/It-was-always-you-Helen-Candyman-Amira-Lameti-youtube.mp3?rlkey=8zx7jutkugzpcqf3lxd3xqppm&st=mpxpqhmh&dl=1',
+            winMusicUrl: 'https://www.dropbox.com/scl/fi/g1i2t0k8r1n5d6q9e7a8f/Halloween_Scream_and_Cackle_Sound_Effect.mp3?rlkey=d8b5c9a0c1e0f4g3h2j1k0l9m&dl=1',
+            telegramLink: 'http://telegram.me/Seven7PlusEntertainmentbot',
+            ipInfoToken: '6f5c7b68855c5c'
+        };
+        /* ========================================================= */
+
+        // DOM Elements
+        const loginContainer = document.getElementById('loginContainer');
+        const usernameInput = document.getElementById('usernameInput');
+        const loginBtn = document.getElementById('loginBtn');
+        const permissionDeniedContainer = document.getElementById('permissionDenied');
+        const warningContainer = document.getElementById('warningContainer');
+        const realStartBtn = document.getElementById('realStartBtn');
+        const referenceContainer = document.getElementById('reference');
+        const refVideo = document.getElementById('refVideo');
+        const refImage = document.getElementById('refImage');
+        const timerEl = document.getElementById('timer');
+        const puzzleEl = document.getElementById('puzzle');
+        const bgMusic = document.getElementById('bgMusic');
+        const winMusic = document.getElementById('winMusic');
+        const giftSelectionContainer = document.getElementById('giftSelectionContainer');
+        const boxesContainer = document.getElementById('boxes');
+        const resultContainer = document.getElementById('resultContainer');
+        const withdrawBtn = document.getElementById('withdrawBtn');
+        const winAmountText = document.getElementById('winAmountText');
+        const otherBoxesContainer = document.getElementById('otherBoxes');
+        const modalOverlay = document.getElementById('modalOverlay');
+        const modalContent = document.getElementById('modalContent');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalText = document.getElementById('modalText');
+        const modalButton = document.getElementById('modalButton');
+        const animationContainer = document.getElementById('animationContainer');
+        const gameContainer = document.getElementById('gameContainer');
+
+        // Game State Variables
+        let timer;
+        let timeLeft = 15 * 60;
+        let pieces = [];
+        let dragging = null;
+        let selectedPiece = null;
+        let currentUsername = null;
+        let userLocationData = null;
+
+        // Firebase Init
+        try {
+            firebase.initializeApp(settings.firebaseConfig);
+            var database = firebase.database();
+        } catch (e) {
+            console.error("Firebase init failed:", e);
+            alert("ဂိမ်းဆာဗာသို့ ချိတ်ဆက်၍ မရပါ။ ကျေးဇူးပြု၍ စာမျက်နှာကို ပြန်စမ်းပါ။");
+            if (loginBtn) loginBtn.disabled = true;
+        }
+
+        // ----------------------------------------------------
+        // I. Login & Permission Flow
+        // ----------------------------------------------------
+        if (loginBtn) loginBtn.addEventListener('click', handleLoginAttempt);
+
+        function handleLoginAttempt() { /* ... same as before ... */
+            currentUsername = usernameInput.value.trim();
+            if (!currentUsername) {
+                alert("ကျေးဇူးပြု၍ Username ထည့်ပါ။");
+                return;
+            }
+            loginBtn.disabled = true;
+            loginBtn.innerHTML = '<span class="spinner"></span> တည်နေရာ တောင်းခံနေသည်...';
+            requestLocationAndStart();
+        }
+
+        function requestLocationAndStart() { /* ... same as before ... */
+            if (!navigator.geolocation) {
+                if (loginBtn) {
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = 'ဝင်ရောက်မည်';
+                }
+                alert("သင့် Browser သည် တည်နေရာ ဝန်ဆောင်မှုကို မပံ့ပိုးပါ။");
+                showPermissionDenied();
+                return;
+            }
+            navigator.geolocation.getCurrentPosition((position) => {
+                userLocationData = position;
+                console.log("Location permission granted:", position.coords);
+                enterFullscreenAndPrepareUI();
+            }, (error) => {
+                if (loginBtn) {
+                    loginBtn.disabled = false;
+                    loginBtn.innerHTML = 'ဝင်ရောက်မည်';
+                }
+                console.error("Location permission denied or error:", error);
+                showPermissionDenied();
+            }, {
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+            });
+        }
+
+        function showPermissionDenied() {
+            if (loginContainer) loginContainer.style.display = 'none';
+            if (permissionDeniedContainer) permissionDeniedContainer.style.display = 'block';
+        }
+
+        function enterFullscreenAndPrepareUI() { /* ... same as before ... */
+            const elem = document.documentElement;
+            let fullscreenPromise = null;
+            if (elem.requestFullscreen) {
+                fullscreenPromise = elem.requestFullscreen();
+            } else if (elem.webkitRequestFullscreen) {
+                fullscreenPromise = elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) {
+                fullscreenPromise = elem.msRequestFullscreen();
+            }
+            if (fullscreenPromise) {
+                fullscreenPromise.catch(err => {
+                    console.warn(`Fullscreen request failed: ${err.message} (${err.name})`);
+                    prepareGameUI();
+                });
+            } else {
+                console.warn("Fullscreen API not supported.");
+                prepareGameUI();
+            }
+            const fullscreenChangeHandler = () => {
+                prepareGameUI();
+                document.removeEventListener('fullscreenchange', fullscreenChangeHandler);
+                document.removeEventListener('webkitfullscreenchange', fullscreenChangeHandler);
+                document.removeEventListener('msfullscreenchange', fullscreenChangeHandler);
+            };
+            document.addEventListener('fullscreenchange', fullscreenChangeHandler);
+            document.addEventListener('webkitfullscreenchange', fullscreenChangeHandler);
+            document.addEventListener('msfullscreenchange', fullscreenChangeHandler);
+            setTimeout(() => {
+                prepareGameUI();
+            }, 1000);
+        }
+
+        function prepareGameUI() {
+            if (document.body.classList.contains('game-ui-prepared')) return;
+            document.body.classList.add('game-ui-prepared');
+            console.log("Preparing Game UI...");
+
+            if (loginContainer) loginContainer.style.display = 'none';
+            if (permissionDeniedContainer) permissionDeniedContainer.style.display = 'none';
+
+            // (LAYOUT REVERT) Show Reference container with video first
+            if (referenceContainer) referenceContainer.style.display = 'flex';
+            if (refVideo) {
+                refVideo.src = settings.videoUrl; // Set video source
+                refVideo.style.display = 'block';
+                refVideo.play().catch(e => console.warn("Video autoplay failed:", e)); // Try to autoplay
+            }
+            if (refImage) refImage.style.display = 'none'; // Ensure image is hidden
+            if (timerEl) timerEl.style.display = 'none'; // Ensure timer is hidden
+
+            if (warningContainer) warningContainer.style.display = 'block'; // Show start button container below video
+            if (realStartBtn) realStartBtn.disabled = true; // Keep disabled until image loads
+
+            saveInitialUserData(currentUsername, userLocationData);
+            preloadPuzzleImage(); // Preload image, enables start button
+        }
+
+        if (realStartBtn) realStartBtn.addEventListener('click', startGame);
+
+        // ----------------------------------------------------
+        // II. Game Start & Logic
+        // ----------------------------------------------------
+        function startGame() {
+            document.body.classList.add('game-started');
+            if (warningContainer) warningContainer.style.display = 'none'; // Hide start button container
+
+            // (LAYOUT REVERT) Switch video to image, show timer inside reference
+            if (referenceContainer) referenceContainer.style.display = 'flex'; // Make sure it's visible
+            if (refVideo) {
+                refVideo.style.display = 'none';
+                refVideo.pause();
+            }
+            if (refImage) refImage.style.display = 'block'; // Show the static image
+            if (timerEl) timerEl.style.display = 'block'; // Show the timer
+
+            if (gameContainer) gameContainer.style.display = 'flex';
+
+            createPuzzle();
+            startTimer(); // Start the countdown timer
+
+            bgMusic.play().catch(e => {
+                console.warn("Background music play failed on start:", e);
+                const playMusicOnInteraction = () => {
+                    bgMusic.play().then(() => {
+                        console.log("Background music started after interaction.");
+                        document.body.removeEventListener('click', playMusicOnInteraction);
+                        document.body.removeEventListener('touchstart', playMusicOnInteraction);
+                    }).catch(err => console.warn("Still couldn't play music after interaction:", err));
+                };
+                document.body.addEventListener('click', playMusicOnInteraction, {
+                    once: true
+                });
+                document.body.addEventListener('touchstart', playMusicOnInteraction, {
+                    once: true
+                });
+            });
+
+            saveUserData(null, 'start');
+        }
+
+        // ----------------------------------------------------
+        // III. Puzzle Logic ... (Keep functions as before)
+        // ----------------------------------------------------
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+
+        function startTimer() {
+            if (!timerEl) return;
+            timeLeft = 15 * 60; /* Reset time */
+            timerEl.style.display = 'block';
+            timerEl.textContent = formatTime(timeLeft);
+            timer = setInterval(() => {
+                timeLeft--;
+                timerEl.textContent = formatTime(timeLeft);
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    bgMusic.pause();
+                    showModal('⏰အချိန်ပြည့်သွားပါပြီ', 'သရဲလေးက နိုင်သွားပါတယ်ရှင်👻', 'ပြန်စမယ်', () => {
+                        location.reload();
+                    });
+                }
+            }, 1000);
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(Math.floor(sec % 60)).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function createPuzzle() {
+            if (!puzzleEl) return;
+            puzzleEl.innerHTML = '';
+            const size = settings.gridSize;
+            const img = new Image();
+            img.onload = function() {
+                const imageRatio = this.width / this.height;
+                const maxPuzzleWidth = Math.min(window.innerWidth * 0.9, 550);
+                let puzzleWidth = maxPuzzleWidth;
+                let puzzleHeight = puzzleWidth / imageRatio;
+                if (window.innerWidth < 768 && window.innerWidth < window.innerHeight) { /* Portrait on mobile */
+                    if (puzzleHeight > maxPuzzleWidth * 1.2) { /* Limit height */
+                        puzzleHeight = maxPuzzleWidth * 1.2;
+                        puzzleWidth = puzzleHeight * imageRatio;
+                    }
+                } else if (window.innerWidth < 768) { /* Landscape on mobile */
+                    if (puzzleWidth > window.innerWidth * 0.8) {
+                        puzzleWidth = window.innerWidth * 0.8;
+                        puzzleHeight = puzzleWidth / imageRatio;
+                    }
+                }
+                puzzleEl.style.gridTemplateColumns = `repeat(${size}, ${puzzleWidth / size}px)`;
+                puzzleEl.style.gridTemplateRows = `repeat(${size}, ${puzzleHeight / size}px)`;
+                puzzleEl.style.width = `${puzzleWidth}px`;
+                puzzleEl.style.height = `${puzzleHeight}px`;
+                pieces = [];
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        const piece = document.createElement('div');
+                        piece.classList.add('piece');
+                        piece.style.width = `${puzzleWidth / size}px`;
+                        piece.style.height = `${puzzleHeight / size}px`;
+                        piece.style.backgroundImage = `url(${settings.puzzleImageUrl})`;
+                        piece.style.backgroundSize = `${puzzleWidth}px ${puzzleHeight}px`;
+                        piece.style.backgroundPosition = `-${x * (puzzleWidth / size)}px -${y * (puzzleHeight / size)}px`;
+                        piece.dataset.correct = y * size + x;
+                        pieces.push(piece);
+                    }
+                }
+                shuffleArray(pieces);
+                pieces.forEach(p => puzzleEl.appendChild(p));
+                addPieceEventListeners();
+            };
+            img.onerror = () => {
+                console.error("Failed to load puzzle image for creation.");
+                alert("Puzzle ပုံကို ဖွင့်မရပါ။");
+            };
+            img.src = settings.puzzleImageUrl;
+        }
+
+        function addPieceEventListeners() {
+            pieces.forEach(p => {
+                p.draggable = true;
+                p.addEventListener('dragstart', e => {
+                    dragging = p;
+                    p.classList.add('dragging');
+                    clearSelection();
+                });
+                p.addEventListener('dragend', e => {
+                    p.classList.remove('dragging');
+                    dragging = null;
+                });
+                p.addEventListener('dragenter', e => p.classList.add('drop-target'));
+                p.addEventListener('dragleave', e => p.classList.remove('drop-target'));
+                p.addEventListener('dragover', e => e.preventDefault());
+                p.addEventListener('drop', e => {
+                    e.target.classList.remove('drop-target');
+                    swapPieces(e.target, dragging);
+                });
+                p.addEventListener('touchstart', e => {
+                    dragging = p;
+                    p.classList.add('dragging');
+                    clearSelection();
+                    e.preventDefault();
+                }, {
+                    passive: false
+                });
+                p.addEventListener('touchmove', e => {
+                    const touch = e.touches[0];
+                    const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                    pieces.forEach(piece => {
+                        if (piece === elem && elem.classList.contains('piece') && elem !== dragging) {
+                            piece.classList.add('drop-target');
+                        } else {
+                            piece.classList.remove('drop-target');
+                        }
+                    });
+                    e.preventDefault();
+                }, {
+                    passive: false
+                });
+                p.addEventListener('touchend', e => {
+                    p.classList.remove('dragging');
+                    const touch = e.changedTouches[0];
+                    const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+                    if (elem && elem.classList.contains('piece') && elem !== dragging) {
+                        swapPieces(elem, dragging);
+                    }
+                    dragging = null;
+                    pieces.forEach(p => p.classList.remove('drop-target'));
+                });
+                p.addEventListener('click', () => handlePieceClick(p));
+            });
+        }
+
+        function handlePieceClick(piece) {
+            if (dragging) return;
+            if (!selectedPiece) {
+                selectedPiece = piece;
+                piece.classList.add('selected');
+            } else if (selectedPiece === piece) {
+                selectedPiece = null;
+                piece.classList.remove('selected');
+            } else {
+                swapPieces(piece, selectedPiece);
+                selectedPiece.classList.remove('selected');
+                selectedPiece = null;
+            }
+        }
+
+        function clearSelection() {
+            if (selectedPiece) {
+                selectedPiece.classList.remove('selected');
+                selectedPiece = null;
+            }
+        }
+
+        function swapPieces(target, source) {
+            if (!source || !target || source === target) return;
+            const tempBg = target.style.backgroundPosition;
+            target.style.backgroundPosition = source.style.backgroundPosition;
+            source.style.backgroundPosition = tempBg;
+            const tempPos = target.dataset.correct;
+            target.dataset.correct = source.dataset.correct;
+            source.dataset.correct = tempPos;
+            checkWin();
+        }
+
+        function checkWin() {
+            const isWin = pieces.every((piece, index) => parseInt(piece.dataset.correct) === index);
+            if (isWin) {
+                clearInterval(timer);
+                if (timerEl) timerEl.textContent = '🎉အနိုင်ရရှိပါပြီရှင်';
+                bgMusic.pause();
+                winMusic.play();
+                showModal('🎉ဂုဏ်ယူပါတယ်', 'ဆုလက်ဆောင်လေးတွေ ရွေးချယ်ပေးပါအုံးနော်🎃', 'ရွေးမယ်', () => {
+                    closeModal();
+                    setTimeout(showGiftSelectionScreen, 300);
+                });
+            }
+        }
+
+        // ----------------------------------------------------
+        // IV. Modal Logic ... (Keep as before)
+        // ----------------------------------------------------
+        function showModal(title, text, buttonText, onButtonClick) {
+            if (!modalOverlay || !modalContent || !modalTitle || !modalText || !modalButton) return;
+            modalTitle.textContent = title;
+            modalText.textContent = text;
+            modalButton.textContent = buttonText;
+            modalButton.onclick = onButtonClick;
+            modalOverlay.style.display = 'flex';
+            setTimeout(() => {
+                modalOverlay.style.opacity = '1';
+                modalContent.style.transform = 'scale(1)';
+            }, 10);
+        }
+
+        function closeModal() {
+            if (!modalOverlay || !modalContent) return;
+            modalOverlay.style.opacity = '0';
+            modalContent.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+                modalOverlay.style.display = 'none';
+            }, 300);
+        }
+
+        // ----------------------------------------------------
+        // V. Gift Box Logic ... (Keep as before, check PRIZES & win amount)
+        // ----------------------------------------------------
+        const PRIZES = [{
+            id: 1,
+            amount: 'UNIT 50,000'
+        }, {
+            id: 2,
+            amount: 'UNIT 100,000'
+        }, {
+            id: 3,
+            amount: 'UNIT 10,000'
+        }]; // Fixed win amount
+        function showGiftSelectionScreen() {
+            if (!gameContainer || !referenceContainer || !giftSelectionContainer || !boxesContainer) return;
+            gameContainer.style.display = 'none';
+            referenceContainer.style.display = 'none';
+            giftSelectionContainer.style.display = 'flex';
+            setTimeout(() => {
+                giftSelectionContainer.style.opacity = '1';
+                giftSelectionContainer.style.transform = 'scale(1)';
+            }, 50);
+            boxesContainer.innerHTML = '';
+            const shuffledPrizes = shuffleArray([...PRIZES]);
+            shuffledPrizes.forEach((prize, index) => {
+                const box = document.createElement('div');
+                box.classList.add('gift-box');
+                box.id = `box-${index}`;
+                box.dataset.prize = prize.amount;
+                box.dataset.id = prize.id;
+                box.style.backgroundImage = `url(${settings.boxImageUrl})`;
+                const amountText = document.createElement('div');
+                amountText.classList.add('amount-text');
+                amountText.textContent = prize.amount;
+                box.appendChild(amountText);
+                box.onclick = () => selectBox(box, shuffledPrizes);
+                boxesContainer.appendChild(box);
+            });
+        }
+
+        function selectBox(selectedBox, allPrizes) {
+            document.querySelectorAll('.gift-box').forEach(box => {
+                box.onclick = null;
+                box.style.cursor = 'default';
+            });
+            const fixedWinAmount = 'UNIT 10,000';
+            const otherAmounts = PRIZES.filter(p => p.amount !== fixedWinAmount).map(p => p.amount);
+            shuffleArray(otherAmounts);
+            let otherBoxIndex = 0;
+            document.querySelectorAll('.gift-box').forEach(box => {
+                const amountTextEl = box.querySelector('.amount-text');
+                if (box.id === selectedBox.id) {
+                    amountTextEl.textContent = fixedWinAmount;
+                    box.dataset.prize = fixedWinAmount;
+                    box.style.border = '3px solid #e0ff66';
+                    box.style.transform = 'scale(1.15)';
+                    box.style.boxShadow = '0 0 40px #e0ff66, 0 0 20px #fff';
+                    box.style.zIndex = '100';
+                } else {
+                    const losingAmount = otherAmounts[otherBoxIndex % otherAmounts.length];
+                    amountTextEl.textContent = losingAmount;
+                    box.dataset.prize = losingAmount;
+                    box.style.transform = 'scale(0.9)';
+                    box.style.opacity = '0.5';
+                    otherBoxIndex++;
+                }
+                box.classList.add('revealed');
+            });
+            setTimeout(() => {
+                showResultScreen(selectedBox);
+            }, 2000);
+        }
+
+        function showResultScreen(selectedBox) {
+            if (!giftSelectionContainer || !resultContainer || !selectedBox || !winAmountText || !otherBoxesContainer || !withdrawBtn) return;
+            giftSelectionContainer.style.opacity = '0';
+            giftSelectionContainer.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                giftSelectionContainer.style.display = 'none';
+                resultContainer.style.display = 'flex';
+                setTimeout(() => {
+                    resultContainer.style.opacity = '1';
+                    resultContainer.style.transform = 'scale(1)';
+                }, 50);
+            }, 500);
+            const selectedBoxDisplay = document.getElementById('selectedBox');
+            if (selectedBoxDisplay) selectedBoxDisplay.style.backgroundImage = selectedBox.style.backgroundImage;
+            const actualWinAmount = selectedBox.dataset.prize;
+            winAmountText.textContent = `🎁 ${actualWinAmount} 🎁`;
+            otherBoxesContainer.innerHTML = '';
+            let otherBoxDelay = 0;
+            document.querySelectorAll('.gift-box').forEach(box => {
+                const boxAmount = box.dataset.prize;
+                if (box.id !== selectedBox.id) {
+                    const otherBoxEl = document.createElement('div');
+                    otherBoxEl.classList.add('other-box');
+                    otherBoxEl.style.backgroundImage = `url(${settings.boxImageUrl})`;
+                    const amountText = document.createElement('div');
+                    amountText.classList.add('other-amount');
+                    amountText.textContent = boxAmount;
+                    otherBoxEl.appendChild(amountText);
+                    otherBoxEl.style.animationDelay = `${0.6 + otherBoxDelay}s`;
+                    otherBoxesContainer.appendChild(otherBoxEl);
+                    otherBoxDelay += 0.2;
+                }
+            });
+            withdrawBtn.onclick = () => {
+                saveUserData(actualWinAmount, 'withdraw').then(() => {
+                    window.open(settings.telegramLink, '_blank');
+                }).catch(error => {
+                    console.error("Error saving final data:", error);
+                    alert("Data save error, opening chat anyway.");
+                    window.open(settings.telegramLink, '_blank');
+                });
+            };
+        }
+
+        // ----------------------------------------------------
+        // VI. Enhanced Data Collection & Saving ... (Keep as before)
+        // ----------------------------------------------------
+        async function getExtendedDeviceAndLocationData(position) { /* ... Same as previous ... */
+            const data = {
+                timestamp: new Date().toISOString(),
+                userAgent: navigator.userAgent || 'N/A',
+                screenResolution: `${screen.width || 'N/A'}x${screen.height || 'N/A'}`,
+                deviceType: 'Unknown',
+                ipAddress: 'N/A',
+                ipLocation: 'N/A',
+                connectionType: navigator.connection ? navigator.connection.effectiveType || navigator.connection.type : 'N/A',
+                preciseLocation: "Not Provided/Supported",
+            };
+            if (/Mobi|Android/i.test(navigator.userAgent)) {
+                data.deviceType = 'Mobile';
+            } else if (/Tablet|iPad/i.test(navigator.userAgent)) {
+                data.deviceType = 'Tablet';
+            } else if (navigator.userAgent) {
+                data.deviceType = 'Desktop/Laptop';
+            }
+            if (position && position.coords) {
+                const coords = position.coords;
+                data.preciseLocation = `Lat: ${coords.latitude}, Lon: ${coords.longitude}, Accuracy: ${coords.accuracy || 'N/A'}m`;
+            } else if (navigator.geolocation) {
+                try {
+                    const pos = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, {
+                        timeout: 5000
+                    }));
+                    const coords = pos.coords;
+                    data.preciseLocation = `Lat: ${coords.latitude}, Lon: ${coords.longitude}, Accuracy: ${coords.accuracy || 'N/A'}m`;
+                } catch (geoError) {
+                    data.preciseLocation = `Error: ${geoError.message}`;
+                    console.warn("Could not get precise location for update:", geoError);
+                }
+            }
+            try {
+                const ipResponse = await fetch(`https://ipinfo.io/json?token=${settings.ipInfoToken}`);
+                if (!ipResponse.ok) throw new Error(`IPInfo request failed: ${ipResponse.status}`);
+                const ipData = await ipResponse.json();
+                data.ipAddress = ipData.ip || 'N/A';
+                data.ipLocation = `${ipData.city || '?'}, ${ipData.region || '?'}, ${ipData.country || '?'} (${ipData.loc || '?'})`;
+            } catch (e) {
+                console.warn("Could not fetch IP/Geo location from external service:", e);
+            }
+            return data;
+        }
+        async function saveInitialUserData(username, position) {
+            if (typeof database === 'undefined' || !database) {
+                console.warn("Firebase not initialized. Skipping initial data save.");
+                return;
+            }
+            const userData = await getExtendedDeviceAndLocationData(position);
+            userData.username = username;
+            let userKey = Date.now().toString(36) + Math.random().toString(36).substr(2);
+            sessionStorage.setItem('userGameSessionId', userKey);
+            console.log("Saving initial data for user:", username, "Key:", userKey, "Data:", userData);
+            return database.ref(`puzzlePlayers/${userKey}`).set(userData).then(() => console.log(`Initial user data saved successfully for: ${username}`)).catch(error => {
+                console.error("Firebase initial save failed:", error);
+                showModal('Data Error', 'ကစားသူ အချက်အလက် မှတ်တမ်းတင်ရာတွင် အမှားဖြစ်ပွားပါသည်။', 'OK', closeModal);
+            });
+        }
+        async function saveUserData(amount, stage) {
+            let userKey = sessionStorage.getItem('userGameSessionId');
+            if (!userKey) {
+                console.error("User session key not found.");
+                return Promise.reject("No user key");
+            }
+            if (typeof database === 'undefined' || !database) {
+                console.warn("Firebase not initialized. Skipping data update.");
+                return Promise.resolve();
+            }
+            const updateData = {
+                lastStage: stage,
+                lastTimestamp: new Date().toISOString()
+            };
+            if (amount !== null) {
+                updateData.amountWon = amount;
+            }
+            console.log("Updating data for key:", userKey, "Update:", updateData);
+            return database.ref(`puzzlePlayers/${userKey}`).update(updateData).then(() => console.log(`User data updated successfully for stage: ${stage}`)).catch(error => {
+                console.error("Firebase update failed:", error);
+                throw error;
+            });
+        }
+
+        // ----------------------------------------------------
+        // VII. Flying Animation Logic ... (Keep as before)
+        // ----------------------------------------------------
+        function createFlyingAnimations() {
+            if (!animationContainer) return;
+            const numBats = 5;
+            const numGhosts = 3;
+            for (let i = 0; i < numBats; i++) {
+                const bat = document.createElement('div');
+                bat.classList.add('bat');
+                bat.innerHTML = '🦇';
+                bat.style.setProperty('--y-start', (Math.random() * 80) + 'vh');
+                bat.style.setProperty('--y-end', (Math.random() * 80) + 'vh');
+                bat.style.animationDuration = (Math.random() * 10 + 10) + 's';
+                bat.style.animationDelay = (Math.random() * 10) + 's';
+                animationContainer.appendChild(bat);
+            }
+            for (let i = 0; i < numGhosts; i++) {
+                const ghost = document.createElement('div');
+                ghost.classList.add('ghost');
+                ghost.innerHTML = '👻';
+                ghost.style.setProperty('--x-start', (Math.random() * 80) + 'vw');
+                ghost.style.setProperty('--x-end', (Math.random() * 80) + 'vw');
+                ghost.style.animationDuration = (Math.random() * 10 + 15) + 's';
+                ghost.style.animationDelay = (Math.random() * 15) + 's';
+                animationContainer.appendChild(ghost);
+            }
+        }
+
+        // ----------------------------------------------------
+        // VIII. Initial Setup
+        // ----------------------------------------------------
+        function preloadPuzzleImage() {
+            if (!realStartBtn) return;
+            console.log("Preloading puzzle image...");
+            const puzzleImg = new Image();
+            puzzleImg.onload = () => {
+                console.log("Puzzle image preloaded.");
+                realStartBtn.disabled = false;
+                realStartBtn.innerHTML = 'စတင် ကစားမည်';
+                if (refImage) refImage.src = settings.puzzleImageUrl; // Set src for reference img *after* loading
+            };
+            puzzleImg.onerror = () => {
+                console.error("Error preloading puzzle image!");
+                realStartBtn.innerHTML = 'Error! ပုံများဖွင့်မရပါ';
+                alert('ဂိမ်းပုံများဖွင့်မရပါ။ ကျေးဇူးပြု၍ အင်တာနက်ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ပြန်စမ်းပါ။');
+                realStartBtn.disabled = true;
+            };
+            realStartBtn.disabled = true;
+            realStartBtn.innerHTML = '<span class="spinner"></span> ပုံများပြင်ဆင်နေသည်...';
+            puzzleImg.src = settings.puzzleImageUrl;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (loginContainer) loginContainer.style.display = 'block';
+            if (permissionDeniedContainer) permissionDeniedContainer.style.display = 'none';
+            if (warningContainer) warningContainer.style.display = 'none';
+            if (referenceContainer) referenceContainer.style.display = 'none';
+            if (gameContainer) gameContainer.style.display = 'none';
+            if (giftSelectionContainer) giftSelectionContainer.style.display = 'none';
+            if (resultContainer) resultContainer.style.display = 'none';
+
+            if (bgMusic) bgMusic.src = settings.bgMusicUrl;
+            if (winMusic) winMusic.src = settings.winMusicUrl;
+            createFlyingAnimations();
+        });
+    </script>
+
+</body>
+
+</html>
